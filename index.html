@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>振るサイコロ</title>
+<style>
+    body { font-family: sans-serif; text-align: center; padding: 2rem; }
+    #dice { font-size: 8rem; transition: transform .4s; }
+    #dice.roll { transform: rotate(720deg) scale(1.2); }
+    button { font-size: 1.2rem; padding: .8rem 1.5rem; }
+</style>
+</head>
+<body>
+<h1>振るサイコロ</h1>
+<div id="dice">🎲</div>
+<p id="msg">下のボタンを押して開始</p>
+<button id="start">スタート</button>
+<ul id="history"></ul>
+
+<script>
+const faces = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+let lastRoll = 0;
+
+function roll() {
+    const now = Date.now();
+  if (now - lastRoll < 1000) return; // 連続判定を防ぐ
+    lastRoll = now;
+
+    const dice = document.getElementById("dice");
+    dice.classList.add("roll");
+  const value = Math.floor(Math.random() * 6) + 1;
+    setTimeout(() => {
+    dice.classList.remove("roll");
+    dice.textContent = faces[value];
+    document.getElementById("msg").textContent = `出た目:${value}`;
+    const li = document.createElement("li");
+    li.textContent = value;
+    document.getElementById("history").prepend(li);
+    }, 400);
+}
+
+function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a) return;
+    const power = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
+  if (power > 25) roll(); // しきい値は実機で調整
+}
+
+document.getElementById("start").addEventListener("click", async () => {
+  // iOSは許可ダイアログが必要(ボタンのタップ内で呼ぶ)
+    if (typeof DeviceMotionEvent !== "undefined" &&
+        typeof DeviceMotionEvent.requestPermission === "function") {
+    const state = await DeviceMotionEvent.requestPermission();
+    if (state !== "granted") {
+        document.getElementById("msg").textContent = "センサーの許可が必要です";
+        return;
+    }
+    }
+    window.addEventListener("devicemotion", onMotion);
+    document.getElementById("msg").textContent = "スマホを振ってみよう!";
+});
+</script>
+</body>
+</html>
